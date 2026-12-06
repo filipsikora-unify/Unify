@@ -28,6 +28,28 @@ jobs:
       - name: Extract project
         run: unzip -q UnifyAndroid-project.zip
 
+      - name: Fix Java and Kotlin versions
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("UnifyAndroid/app/build.gradle.kts")
+          s = p.read_text()
+          addition = """
+              compileOptions {
+                  sourceCompatibility = JavaVersion.VERSION_17
+                  targetCompatibility = JavaVersion.VERSION_17
+              }
+              kotlinOptions {
+                  jvmTarget = "17"
+              }
+          """
+          pos = s.rfind("\n}")
+          if pos < 0:
+              raise SystemExit("Android block not found")
+          s = s[:pos] + "\n" + addition + s[pos:]
+          p.write_text(s)
+          PY
+
       - name: Build APK
         run: |
           cd UnifyAndroid
